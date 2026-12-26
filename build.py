@@ -22,9 +22,17 @@ def load(p):
 pages=[load(p) for p in sorted((S/'pages').glob('*.html'))]
 arts=sorted((load(p) for p in (S/'articles').glob('*.html')),key=lambda a:(a['date'],a['url']),reverse=True)
 for a in arts: a['art']=True; a['crumb']=a['h1']; a['lead']=''
+# на сайт выходит только то, что одобрила Злата и чья дата уже наступила (по Дубаю)
+import datetime
+TODAY=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=4)).date().isoformat()
 held=[x['url'] for x in pages+arts if x['zlata_ok']!='yes']
+later=[x['url']+' с '+x['date'] for x in arts if x['zlata_ok']=='yes' and x['date']>TODAY]
 if not PREVIEW:
-    pages=[x for x in pages if x['zlata_ok']=='yes']; arts=[x for x in arts if x['zlata_ok']=='yes']
+    pages=[x for x in pages if x['zlata_ok']=='yes']; arts=[x for x in arts if x['zlata_ok']=='yes' and x['date']<=TODAY]
+def mod(p):
+    base=p.get('mod',D['updated'])
+    if p.get('art'): return max(p['date'],base)
+    return max([base]+[a['date'] for a in arts]) if p['url'] in('/','/stati/') else base
 ALL=pages+arts; URLS={x['url'] for x in ALL}
 
 IC={'telegram':'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>',
@@ -106,7 +114,7 @@ def ld(p):
         g=[{'@type':'WebSite','@id':SITE+'/#site','url':SITE+'/','name':'Злата Нечаева, психолог','inLanguage':'ru','publisher':{'@id':PID}},person(),
            {'@type':'ProfessionalService','@id':SITE+'/#service','name':'Злата Нечаева, психолог онлайн','url':SITE+'/','image':SITE+'/assets/og.jpg','founder':{'@id':PID},'priceRange':'0-15000 ₽','availableLanguage':'ru','makesOffer':offers()}]
     elif p.get('art'):
-        g=[{'@type':'Article','headline':p['h1'][:110],'description':p['desc'],'datePublished':p['date'],'dateModified':D['updated'],'inLanguage':'ru','image':SITE+'/assets/og.jpg','mainEntityOfPage':u,'author':{'@type':'Person','@id':PID,'name':'Злата Нечаева','url':SITE+'/obo-mne/','jobTitle':'Психолог'},'publisher':{'@type':'Person','@id':PID,'name':'Злата Нечаева'}}]
+        g=[{'@type':'Article','headline':p['h1'][:110],'description':p['desc'],'datePublished':p['date'],'dateModified':mod(p),'inLanguage':'ru','image':SITE+'/assets/og.jpg','mainEntityOfPage':u,'author':{'@type':'Person','@id':PID,'name':'Злата Нечаева','url':SITE+'/obo-mne/','jobTitle':'Психолог'},'publisher':{'@type':'Person','@id':PID,'name':'Злата Нечаева'}}]
     elif p['url']=='/obo-mne/': g=[{'@type':'ProfilePage','url':u,'inLanguage':'ru','mainEntity':{'@id':PID}},person()]
     if p.get('offers') or p.get('service'):
         g+=[{'@type':'Service','name':p.get('service','Встречи с психологом онлайн'),'serviceType':'Психологическая консультация','url':u,'description':p['desc'],'provider':{'@type':'Person','@id':PID,'name':'Злата Нечаева'},'offers':offers()}]
@@ -228,7 +236,7 @@ if not PREVIEW:
     MOVE.update({a['old']:a['url'] for a in arts if a.get('old')})
     for o,u in MOVE.items(): (OUT/o).write_text(f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Страница переехала</title><link rel="canonical" href="{SITE}{u}"><meta http-equiv="refresh" content="0;url={u}"></head><body><p>Страница переехала: <a href="{u}">{SITE}{u}</a></p></body></html>\n','utf8')
     idx=[p for p in ALL if not p.get('noindex')]
-    (OUT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>{SITE}{p["url"]}</loc><lastmod>{D["updated"]}</lastmod></url>\n' for p in sorted(idx,key=lambda p:p['url']))+'</urlset>\n','utf8')
+    (OUT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>{SITE}{p["url"]}</loc><lastmod>{mod(p)}</lastmod></url>\n' for p in sorted(idx,key=lambda p:p['url']))+'</urlset>\n','utf8')
     BOTS='GPTBot OAI-SearchBot ChatGPT-User ClaudeBot Claude-User Claude-SearchBot PerplexityBot Perplexity-User Google-Extended Applebot-Extended Bingbot YandexBot YandexAdditional GigaBot'.split()
     (OUT/'robots.txt').write_text('User-agent: *\nAllow: /\n\n# Нейросети и поиск: можно читать и цитировать\n'+''.join(f'User-agent: {b}\n' for b in BOTS)+f'Allow: /\n\nSitemap: {SITE}/sitemap.xml\n','utf8')
     fm='\n'.join(f'- {f["name"]}: {strip(f["meta"])}. {"Бесплатно" if not f["price"] else money(f["price"]).replace(chr(160)," ")+(" "+f["per"] if f["per"] else "")}. {f["text"]}' for f in D['formats'])
@@ -244,4 +252,4 @@ if not PREVIEW:
     (OUT/'llms-full.txt').write_text(full,'utf8')
     if D['indexnow_key']: (OUT/(D['indexnow_key']+'.txt')).write_text(D['indexnow_key'])
     man.write_text(json.dumps(snap(OUT),ensure_ascii=False,indent=0),'utf8')
-print(f'{"Превью" if PREVIEW else "Боевая сборка"}: страниц {len(ALL)} в {OUT.name}/'+('' if PREVIEW else f'. Ждут «да» Златы: {", ".join(held) or "нет"}'))
+print(f'{"Превью" if PREVIEW else "Боевая сборка"}: страниц {len(ALL)} в {OUT.name}/'+('' if PREVIEW else f'. Ждут «да» Златы: {", ".join(held) or "нет"}. Ждут даты: {", ".join(later) or "нет"}'))
