@@ -122,7 +122,7 @@ def metrika():
     if not D['metrika'] or PREVIEW: return ''
     n=D['metrika']
     # Вебвизор выключен намеренно: люди пишут здесь о личном
-    return f'<script>window.ZN_YM={n};(function(m,e,t,r,i,k,a){{m[i]=m[i]||function(){{(m[i].a=m[i].a||[]).push(arguments)}};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)}})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym({n},"init",{{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:false}});</script><noscript><div><img src="https://mc.yandex.ru/watch/{n}" style="position:absolute;left:-9999px" alt=""></div></noscript>'
+    return f'<script>window.ZN_YM={n};(function(m,e,t,r,i,k,a){{m[i]=m[i]||function(){{(m[i].a=m[i].a||[]).push(arguments)}};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)}})(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id={n}","ym");ym({n},"init",{{clickmap:true,trackLinks:true,accurateTrackBounce:true,referrer:document.referrer,url:location.href,webvisor:false}});</script><noscript><div><img src="https://mc.yandex.ru/watch/{n}" style="position:absolute;left:-9999px" alt=""></div></noscript>'
 
 VER=hashlib.md5((S/'style.css').read_bytes()+(S/'site.js').read_bytes()).hexdigest()[:8]
 def page(p):
