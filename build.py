@@ -18,15 +18,20 @@ def money(n): return f'{n:,}'.replace(',','\u00a0')+'\u00a0₽'
 def load(p):
     head,body=p.read_text('utf8').split('\n---\n',1)
     m=dict(l.split(': ',1) for l in head.splitlines() if ': ' in l)
-    m['body']=body; m['src']=p.name; return m
+    if '\n===FAQ\n' in body:
+        body,q=body.split('\n===FAQ\n',1); k='_'+p.stem; FAQ[k]=[l.strip().split('|',1) for l in q.strip().splitlines()]; m['faq']=k
+    m['body']=body; m['src']=p.name
+    # волна: дата общая, лежит в data.json (wave_date). Пусто: волна ещё не вышла
+    if m.get('date')=='wave': m['wave']=True; m['date']=D.get('wave_date') or ('9999-12-31' if not PREVIEW else D['updated'])
+    return m
 pages=[load(p) for p in sorted((S/'pages').glob('*.html'))]
-arts=sorted((load(p) for p in (S/'articles').glob('*.html')),key=lambda a:(a['date'],a['url']),reverse=True)
+arts=sorted((load(p) for p in (S/'articles').glob('*.html')),key=lambda a:(a['date'],a.get('top',''),a['url']),reverse=True)
 for a in arts: a['art']=True; a['crumb']=a['h1']; a['lead']=''
 # на сайт выходит только то, что одобрила Злата и чья дата уже наступила (по Дубаю)
 import datetime
 TODAY=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=4)).date().isoformat()
 held=[x['url'] for x in pages+arts if x['zlata_ok']!='yes']
-later=[x['url']+' с '+x['date'] for x in arts if x['zlata_ok']=='yes' and x['date']>TODAY]
+later=[x['url']+(' с '+x['date'] if x['date']<'9999' else ' (волна, wave_date пустая)') for x in arts if x['zlata_ok']=='yes' and x['date']>TODAY]
 if not PREVIEW:
     pages=[x for x in pages if x['zlata_ok']=='yes']; arts=[x for x in arts if x['zlata_ok']=='yes' and x['date']<=TODAY]
 def mod(p):
@@ -88,7 +93,14 @@ def formats(full=False):
     return f'<div class="fmts">{o}</div>'
 def certs():
     return '<div class="dips">'+''.join(f'<a class="dip" href="/assets/img/{i}.webp" data-cap="{e(n)}. {e(s)}"><img src="/assets/img/{i}-s.webp" alt="Сертификат: {e(n)}, {e(s)}" width="560" height="{round(560*h/w)}" loading="lazy"><span><b>{n}</b>{s}</span></a>' for i,n,s,w,h in D['certs'])+'</div>'
-def cards(lst): return '<div class="cards">'+''.join(f'<a class="card" href="{a["url"]}"><h3>{a["h1"]}</h3><p>{a["excerpt"]}</p><p class="meta">{a["cat"]} · {a["min"]} мин · {rudate(a["date"])}</p></a>' for a in lst)+'</div>'
+def cards(lst): return '<div class="cards">'+''.join(f'<a class="card" href="{a["url"]}"><h3>{a["h1"]}</h3><p>{a["excerpt"]}</p><p class="meta">{a["cat"]} · {a["min"]} мин</p></a>' for a in lst)+'</div>'
+CATS=['Обида и предательство','Расставание','Отношения в паре','Семья и родители','Страхи и выбор','Про себя','О методе и психологах']
+def library():
+    o='<p class="note" style="margin:0 0 8px">'+' · '.join(f'<a href="#t{i}" class="link">{c}</a>' for i,c in enumerate(CATS) if any(a['cat']==c for a in arts))+'</p>'
+    for i,c in enumerate(CATS):
+        l=[a for a in arts if a['cat']==c]
+        if l: o+=f'<h2 id="t{i}" style="margin:44px 0 20px">{c}</h2>{cards(l)}'
+    return o
 def events():
     o=''
     k,_,_,b=FIRST
@@ -136,13 +148,15 @@ VER=hashlib.md5((S/'style.css').read_bytes()+(S/'site.js').read_bytes()).hexdige
 def page(p):
     b=p['body']
     if p.get('art'):
-        more=[a for a in arts if a is not p][:3]
-        b=f'''<div class="wrap"><article class="narrow text" style="padding-bottom:40px">{b}
+        rel=p.get('rel','').split(); oth=[a for a in arts if a is not p]; slug=lambda a:a['url'].split('/')[-2]
+        more=(sorted([a for a in oth if slug(a) in rel],key=lambda a:rel.index(slug(a)))+[a for a in oth if a['cat']==p['cat'] and slug(a) not in rel]+[a for a in oth if a['cat']!=p['cat'] and slug(a) not in rel])[:3]
+        if p.get('faq'): b+='<h2>Частые вопросы</h2></div>{{faq}}<div class="text">'
+        b=f'''<div class="wrap"><article class="narrow" style="padding-bottom:40px"><div class="text">{b}</div>
 <div class="author"><img src="/assets/img/zlata-440.webp" alt="" width="72" height="72" loading="lazy"><p style="margin:0"><a href="/obo-mne/">Злата Нечаева</a>, психолог. 17 лет в психологии, расстановки и Вселенская терапия онлайн. Статья не заменяет помощь врача.</p></div></article></div>
 <section class="wrap sec"><h2 style="margin-bottom:24px">Ещё по теме</h2>{cards(more)}</section>{{{{contact}}}}'''
     if p.get('faq'): b=b.replace('{{faq}}',faq(p['faq']))
     mp=('<h2>Счётчик посещений</h2><p>Сайт использует Яндекс Метрику, чтобы понимать, сколько людей приходит и какие страницы читают. Она ставит файлы cookie. Запись действий на странице (Вебвизор) выключена, а то, что вы пишете в полях, счётчик не видит. Отключить cookie можно в настройках браузера.</p>' if D['metrika'] else '<h2>Счётчики</h2><p>Счётчиков посещений и рекламных меток на сайте нет.</p>')
-    for k,v in {'{{contact}}':contact,'{{formats}}':formats,'{{formats:full}}':lambda:formats(True),'{{certs}}':certs,'{{events}}':events,'{{posts:3}}':lambda:cards(arts[:3]),'{{posts:99}}':lambda:cards(arts),'{{metrika_policy}}':lambda:mp,'{{operator}}':lambda:e(D['operator']+(', '+D['operator_details'] if D['operator_details'] else ''))}.items():
+    for k,v in {'{{contact}}':contact,'{{formats}}':formats,'{{formats:full}}':lambda:formats(True),'{{certs}}':certs,'{{events}}':events,'{{posts:3}}':lambda:cards(arts[:3]),'{{posts:99}}':library,'{{metrika_policy}}':lambda:mp,'{{operator}}':lambda:e(D['operator']+(', '+D['operator_details'] if D['operator_details'] else ''))}.items():
         if k in b: b=b.replace(k,v())
     if p.get('h1'):
         cr='<a href="/">Главная</a> / '+('<a href="/stati/">Статьи</a>' if p.get('art') else p.get('crumb',''))
