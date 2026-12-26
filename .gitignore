@@ -9,3 +9,6 @@
 .publish-request
 .publish-status
 PUBLISH-FAILED.txt
+
+preview/
+__pycache__/
