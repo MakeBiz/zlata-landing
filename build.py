@@ -146,10 +146,12 @@ def page(p):
     ver=''.join(f'<meta name="{n}" content="{D[k]}">' for n,k in(('yandex-verification','yandex_verification'),('google-site-verification','google_verification')) if D[k])
     canon='' if p['url']=='/404.html' else f'<link rel="canonical" href="{SITE}{p["url"]}">'
     pre='<link rel="preload" as="image" href="/assets/img/zlata-m.webp" media="(max-width:780px)">' if p['url']=='/' else ''
+    # пока в Timeweb включён SPA Fallback, неверный адрес отдаёт главную: уводим на страницу «не найдено»
+    guard='<script>if(!/^\\/(index\\.html)?$/.test(location.pathname))location.replace("/404.html")</script>' if p['url']=='/' and not PREVIEW else ''
     h=f'''<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">{guard}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{e(p["title"])}</title>
 <meta name="description" content="{e(p["desc"])}">
