@@ -138,7 +138,7 @@ def page(p):
         if k in b: b=b.replace(k,v())
     if p.get('h1'):
         cr='<a href="/">Главная</a> / '+('<a href="/stati/">Статьи</a>' if p.get('art') else p.get('crumb',''))
-        meta=f'<p class="note">{p["cat"]} · {p["min"]} минут чтения · <time datetime="{p["date"]}">{rudate(p["date"])}</time></p>' if p.get('art') else ''
+        meta=f'<p class="note">{p["cat"]} · {p["min"]} {"минуты" if p["min"] in ("2","3","4") else "минут"} чтения · <time datetime="{p["date"]}">{rudate(p["date"])}</time></p>' if p.get('art') else ''
         b=(f'<div class="wrap crumbs">{cr}</div>' if p['url']!='/404.html' else '<div style="height:40px"></div>')+f'<div class="wrap page"><div{" class=narrow" if p.get("art") or p.get("short") else ""}><h1>{p["h1"]}</h1>{meta}'+(f'<p class="lead">{p["lead"]}</p>' if p.get('lead') else '')+(f'<p class="short">{p["short"]}</p>' if p.get('short') else '')+'</div></div>'+b
     nav=''.join(f'<a href="{u}"{" aria-current=page" if u==p["url"] or (u=="/stati/" and p.get("art")) else ""}>{n}</a>' for u,n in NAV if u in URLS)
     z='#zapis' if 'id="zapis"' in b else '/kontakty/#zapis'
