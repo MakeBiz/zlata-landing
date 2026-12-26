@@ -143,7 +143,7 @@ a.card:hover{border-color:var(--accent)}
 .text{font-size:17px;line-height:1.7;color:var(--ink-soft)}
 .text h2{font-size:clamp(23px,2.6vw,30px);color:var(--ink);margin:1.7em 0 .6em}
 .text h3{color:var(--ink);margin:1.5em 0 .4em}
-.text p+p,.text ul,.text ol,.text ul+p,.text ol+p{margin-top:1em}
+.text table+p,.text p+p,.text ul,.text ol,.text ul+p,.text ol+p{margin-top:1em}
 .text ul,.text ol{margin-bottom:0;padding-left:1.3em}
 .text li+li{margin-top:.55em}
 .text strong{font-weight:500;color:var(--ink)}
