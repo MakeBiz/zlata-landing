@@ -138,6 +138,10 @@ def ld(p):
         g.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':strip(n),'item':SITE+x} for i,(n,x) in enumerate(cr)]})
     return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':g},ensure_ascii=False).replace('</','<\\/')+'</script>' if g else ''
 
+def dash():
+    # счётчик кабинета MakeBizDash, работает рядом с Метрикой
+    if not D.get('dash_site') or PREVIEW: return ''
+    return f'\n<script src="https://makebizdash.com/px/t.js" data-site="{D["dash_site"]}" defer></script>'
 def metrika():
     if not D['metrika'] or PREVIEW: return ''
     n=D['metrika']
@@ -155,7 +159,7 @@ def page(p):
 <div class="author"><img src="/assets/img/zlata-440.webp" alt="" width="72" height="72" loading="lazy"><p style="margin:0"><a href="/obo-mne/">Злата Нечаева</a>, психолог. 17 лет в психологии, расстановки и Вселенская терапия онлайн. Статья не заменяет помощь врача.</p></div></article></div>
 <section class="wrap sec"><h2 style="margin-bottom:24px">Ещё по теме</h2>{cards(more)}</section>{{{{contact}}}}'''
     if p.get('faq'): b=b.replace('{{faq}}',faq(p['faq']))
-    mp=('<h2>Счётчик посещений</h2><p>Сайт использует Яндекс Метрику, чтобы понимать, сколько людей приходит и какие страницы читают. Она ставит файлы cookie. Запись действий на странице (Вебвизор) выключена, а то, что вы пишете в полях, счётчик не видит. Отключить cookie можно в настройках браузера.</p>' if D['metrika'] else '<h2>Счётчики</h2><p>Счётчиков посещений и рекламных меток на сайте нет.</p>')
+    mp=('<h2>Счётчик посещений</h2><p>Сайт использует Яндекс Метрику, чтобы понимать, сколько людей приходит и какие страницы читают. Она ставит файлы cookie. Запись действий на странице (Вебвизор) выключена, а то, что вы пишете в полях, счётчик не видит. Отключить cookie можно в настройках браузера.</p>'+('<p>Сайт использует собственный счётчик статистики: он записывает адрес страницы, источник перехода, рекламные метки и тип устройства. Имена, телефоны и текст из форм он не собирает.</p>' if D.get('dash_site') else '') if D['metrika'] else '<h2>Счётчики</h2><p>Счётчиков посещений и рекламных меток на сайте нет.</p>')
     for k,v in {'{{contact}}':contact,'{{formats}}':formats,'{{formats:full}}':lambda:formats(True),'{{certs}}':certs,'{{events}}':events,'{{posts:3}}':lambda:cards(arts[:3]),'{{posts:99}}':library,'{{metrika_policy}}':lambda:mp,'{{operator}}':lambda:e(D['operator']+(', '+D['operator_details'] if D['operator_details'] else ''))}.items():
         if k in b: b=b.replace(k,v())
     if p.get('h1'):
@@ -186,7 +190,7 @@ def page(p):
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/literata-cyrillic-wght-normal.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/assets/fonts/golos-text-cyrillic-wght-normal.woff2" crossorigin>{pre}
 <link rel="stylesheet" href="/assets/style.css?v={VER}">
-{ld(p)}
+{ld(p)}{dash()}
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>

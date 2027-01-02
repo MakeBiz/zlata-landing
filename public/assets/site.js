@@ -32,11 +32,21 @@
       var n=form.elements.name.value.trim(),t=form.elements.about.value.trim();
       return 'Здравствуйте, Злата! Пишу с сайта.'+(n?'\nМеня зовут '+n+'.':'')+(t?'\n\n'+t:'');
     };
-    var sync=function(){$('[data-way]',form).forEach(function(a){
+    /* Слова человека не кладём в href: счётчики записывают адрес внешней ссылки целиком.
+       Адрес с текстом собирается только в момент клика и открывается отдельно */
+    var full=function(a){
       var w=a.getAttribute('data-way'),b=a.getAttribute('data-base'),t=encodeURIComponent(text());
-      a.href=w==='email'?b+'?subject='+encodeURIComponent('Запись с сайта')+'&body='+t:w==='max'?b:b+'?text='+t;
-    })};
-    form.addEventListener('input',function(){if(!started){started=true;goal('form_start')}sync()});
+      return w==='email'?b+'?subject='+encodeURIComponent('Запись с сайта')+'&body='+t:w==='max'?b:b+'?text='+t;
+    };
+    $('[data-way]',form).forEach(function(a){
+      a.href=a.getAttribute('data-base');
+      a.addEventListener('click',function(e){
+        e.preventDefault();var u=full(a);
+        if(a.getAttribute('data-way')==='email'){location.href=u;return}
+        var w=window.open(u,'_blank');if(w){try{w.opener=null}catch(x){}}else location.href=u;
+      });
+    });
+    form.addEventListener('input',function(){if(!started){started=true;goal('form_start')}});
     form.addEventListener('submit',function(e){e.preventDefault()});
     var copy=d.getElementById('ask-copy');
     copy.addEventListener('click',function(){
@@ -44,7 +54,6 @@
       var old=function(){var x=d.createElement('textarea');x.value=t;d.body.appendChild(x);x.select();try{d.execCommand('copy');ok()}catch(e){}x.remove()};
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,old);else old();
     });
-    sync();
   }
 
   /* сертификаты крупно */
